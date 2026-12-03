@@ -18,11 +18,11 @@ npm run tauri dev
 
 Phase 1
 - [x] M0 Project setup
-- [ ] M1 On-screen 88-key keyboard, computer-keyboard input, temporary synth
-- [ ] M2 Chord and interval detection
-- [ ] M3 MIDI keyboard input
-- [ ] M4 MIDI file playback
-- [ ] M5 Sustain pedal
+- [x] M1 On-screen 88-key keyboard, computer-keyboard input, temporary synth
+- [x] M2 Chord and interval detection
+- [x] M3 MIDI keyboard input
+- [x] M4 MIDI file playback
+- [x] M5 Sustain pedal
 
 Later: recording and MIDI export, key-aware spelling and chord substitutions,
 transcribing piano from a microphone.
