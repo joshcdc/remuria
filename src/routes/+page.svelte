@@ -1,5 +1,6 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
+  import { listen } from "@tauri-apps/api/event";
   import { SvelteSet } from "svelte/reactivity";
   import Piano from "$lib/Piano.svelte";
   import * as synth from "$lib/synth";
@@ -15,6 +16,23 @@
     held.delete(note);
     synth.noteOff(note);
   }
+
+  // A raw MIDI message: [status, note, velocity]. The low 4 bits of status are the channel, ignored.
+  function onMidi([status, note, velocity]: number[], audible: boolean) {
+    const type = status & 0xf0;
+    if (type === 0x90 && velocity > 0) press(note, velocity, audible);
+    else if (type === 0x80 || type === 0x90) release(note); // note on with velocity 0 means off
+  }
+
+  // MIDI devices are silent here: they make their own sound.
+  let devices = $state<string[]>([]);
+  $effect(() => {
+    const stop = [
+      listen<number[]>("midi", (e) => onMidi(e.payload, false)),
+      listen<string[]>("midi-devices", (e) => (devices = e.payload)),
+    ];
+    return () => stop.forEach((p) => p.then((f) => f()));
+  });
 
   // Ask the Rust chord engine to name whatever is sounding.
   let label = $state<string | null>(null);
@@ -67,6 +85,7 @@
   </header>
   <footer>
     <span>Keys A–; play from C{octave / 12 - 1} · Z / X octave</span>
+    <span class:on={devices.length > 0}>{devices.length ? `MIDI: ${devices.join(", ")}` : "No MIDI device"}</span>
   </footer>
   <div class="piano"><Piano lit={held} /></div>
 </main>
@@ -105,6 +124,9 @@
     padding: 6px 12px;
     font-size: 13px;
     color: #888;
+  }
+  .on {
+    color: #7cc4ff;
   }
   .piano {
     height: 34vh;
