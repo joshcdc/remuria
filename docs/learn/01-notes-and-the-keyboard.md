@@ -47,6 +47,6 @@ chat notes on the Fourier transform), but this is enough to hear chords.
   certain white keys (the pattern repeats every 12 notes).
 - `src/routes/+page.svelte` maps your computer keys to notes over two octaves,
   C3 to C5, in the two-row layout used by FL Studio and trackers:
-  - bottom row **Z X C V B N M** = white keys C3–B3, with **S D G H J** as the black keys
-  - top row **Q W E R T Y U** = white keys C4–B4, with **2 3 5 6 7** as the black keys
-  - **I** = C5
+  - top row **Q W E R T Y U I** = white keys C3–C4, with **2 3 5 6 7** as the black keys
+  - bottom row **Z X C V B N M ,** = white keys C4–C5, with **S D G H J** as the black keys
+  - C4 is on both rows (**I** and **Z**), so either hand can reach it

@@ -115,10 +115,10 @@
     });
   });
   // Computer keyboard, two rows (by physical key, so Shift can't change them):
-  // Z S X D C V G B H N J M = C3–B3, Q 2 W 3 E R 5 T 6 Y 7 U = C4–B4, I = C5
-  const KEYS: Record<string, number> = { KeyI: 72 };
-  [..."ZSXDCVGBHNJM"].forEach((c, i) => (KEYS[`Key${c}`] = 48 + i));
-  [..."Q2W3ER5T6Y7U"].forEach((c, i) => (KEYS[/\d/.test(c) ? `Digit${c}` : `Key${c}`] = 60 + i));
+  // Q 2 W 3 E R 5 T 6 Y 7 U I = C3–C4, Z S X D C V G B H N J M , = C4–C5
+  const KEYS: Record<string, number> = { KeyI: 60, Comma: 72 };
+  [..."Q2W3ER5T6Y7U"].forEach((c, i) => (KEYS[/\d/.test(c) ? `Digit${c}` : `Key${c}`] = 48 + i));
+  [..."ZSXDCVGBHNJM"].forEach((c, i) => (KEYS[`Key${c}`] = 60 + i));
   const down = new Set<string>();
 
   function onkeydown(e: KeyboardEvent) {
@@ -148,7 +148,7 @@
     <div class="chord">{label ?? " "}</div>
   </header>
   <footer>
-    <span>Keys Z–M: C3–B3 · Q–U: C4–B4 · I: C5</span>
+    <span>Keys Q–I: C3–C4 · Z–, : C4–C5</span>
     <span class="file">
       <label class="button">Open MIDI file<input type="file" accept=".mid,.midi" onchange={open} hidden /></label>
       <button onclick={playing ? pause : play} disabled={!song.length}>{playing ? "Pause" : "Play"}</button>
