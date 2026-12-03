@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { invoke } from "@tauri-apps/api/core";
   import { SvelteSet } from "svelte/reactivity";
   import Piano from "$lib/Piano.svelte";
   import * as synth from "$lib/synth";
@@ -14,6 +15,17 @@
     held.delete(note);
     synth.noteOff(note);
   }
+
+  // Ask the Rust chord engine to name whatever is sounding.
+  let label = $state<string | null>(null);
+  let asked = 0;
+  $effect(() => {
+    const id = ++asked;
+    invoke<string | null>("describe", { notes: [...held] }).then((r) => {
+      if (id === asked) label = r; // ignore answers that arrive out of order
+    });
+  });
+  const isInterval = $derived(label?.includes(" ")); // chord names never contain spaces
 
   // Computer keyboard, DAW layout: A=C, W=C#, S=D ... K=C, O=C#, L=D, P=D#, ;=E
   const KEYS = "awsedftgyhujkolp;";
@@ -50,7 +62,8 @@
 
 <main>
   <header>
-    <div class="chord">&nbsp;</div>
+    <div class="chord">{label && !isInterval ? label : " "}</div>
+    <div class="interval">{label && isInterval ? label : " "}</div>
   </header>
   <footer>
     <span>Keys A–; play from C{octave / 12 - 1} · Z / X octave</span>
@@ -81,6 +94,10 @@
   .chord {
     font-size: 96px;
     font-weight: 600;
+  }
+  .interval {
+    font-size: 28px;
+    color: #9aa;
   }
   footer {
     display: flex;
