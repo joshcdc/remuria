@@ -1,4 +1,5 @@
 mod chord;
+mod extensions;
 mod midi;
 mod midifile;
 
