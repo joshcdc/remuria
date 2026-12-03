@@ -114,8 +114,6 @@
       if (id === asked) label = r; // ignore answers that arrive out of order
     });
   });
-  const isInterval = $derived(label?.includes(" ")); // chord names never contain spaces
-
   // Computer keyboard, DAW layout: A=C, W=C#, S=D ... K=C, O=C#, L=D, P=D#, ;=E
   const KEYS = "awsedftgyhujkolp;";
   let octave = $state(60); // note that the A key plays (C4)
@@ -151,8 +149,7 @@
 
 <main>
   <header>
-    <div class="chord">{label && !isInterval ? label : " "}</div>
-    <div class="interval">{label && isInterval ? label : " "}</div>
+    <div class="chord">{label ?? " "}</div>
   </header>
   <footer>
     <span>Keys A–; play from C{octave / 12 - 1} · Z / X octave</span>
@@ -190,10 +187,6 @@
   .chord {
     font-size: 96px;
     font-weight: 600;
-  }
-  .interval {
-    font-size: 28px;
-    color: #9aa;
   }
   footer {
     display: flex;

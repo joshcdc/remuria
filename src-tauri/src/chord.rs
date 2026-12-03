@@ -1,15 +1,11 @@
-//! Names what is being played. Octaves are ignored; the lowest note is the bass.
-//! 1 letter name: nothing. 2: the interval from the bass up. 3+: a chord, or nothing.
+//! Names the chord being played. Octaves are ignored. A slash bass (G/D) is
+//! shown only when the lowest note stands apart: an octave or more below the next note.
 
 const NAMES: [&str; 12] = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
-const INTERVALS: [&str; 12] = [
-    "unison", "minor 2nd", "major 2nd", "minor 3rd", "major 3rd", "perfect 4th",
-    "tritone", "perfect 5th", "minor 6th", "major 6th", "minor 7th", "major 7th",
-];
-
 /// Chord shapes as semitones above the root.
-const CHORDS: [(&str, &[u8]); 10] = [
+const CHORDS: [(&str, &[u8]); 11] = [
+    ("5", &[0, 7]), // "power chord": root + 5th, the only two-note shape shown
     ("", &[0, 4, 7]),
     ("m", &[0, 3, 7]),
     ("dim", &[0, 3, 6]),
@@ -24,35 +20,27 @@ const CHORDS: [(&str, &[u8]); 10] = [
 
 /// `notes` are MIDI note numbers (60 = middle C), in any order.
 pub fn describe(notes: &[u8]) -> Option<String> {
-    let bass = notes.iter().min()? % 12;
+    let mut sorted = notes.to_vec();
+    sorted.sort();
+    let lowest = *sorted.first()?;
+    let bass = lowest % 12;
+    let bass_apart = sorted.get(1).is_some_and(|&next| next - lowest >= 12);
+
     // Bitmask of the 12 pitch classes present.
     let set: u16 = notes.iter().fold(0, |s, n| s | 1 << (n % 12));
     let present = |pc: u8| set & 1 << pc != 0;
 
-    match set.count_ones() {
-        0 | 1 => None,
-        2 => {
-            let other = (0..12).find(|&pc| pc != bass && present(pc))?;
-            let (b, o) = (NAMES[bass as usize], NAMES[other as usize]);
-            Some(match (other + 12 - bass) % 12 {
-                7 => format!("{b}5"), // root + 5th is a "power chord"
-                i => format!("{b}–{o} {}", INTERVALS[i as usize]),
-            })
-        }
-        _ => {
-            // Try the bass as root first, so it wins ambiguous sets (C6 over Am7/C).
-            let roots = std::iter::once(bass).chain((0..12).filter(|&pc| pc != bass && present(pc)));
-            for root in roots {
-                // The same set, measured as semitones above this root.
-                let shape = (0..12).filter(|&i| present((root + i) % 12)).collect::<Vec<u8>>();
-                if let Some((suffix, _)) = CHORDS.iter().find(|(_, s)| *s == shape.as_slice()) {
-                    let name = format!("{}{}", NAMES[root as usize], suffix);
-                    return Some(if root == bass { name } else { format!("{}/{}", name, NAMES[bass as usize]) });
-                }
-            }
-            None
+    // Try the lowest note as root first, so it wins ambiguous sets (C6 over Am7).
+    let roots = std::iter::once(bass).chain((0..12).filter(|&pc| pc != bass && present(pc)));
+    for root in roots {
+        // The same set, measured as semitones above this root.
+        let shape = (0..12).filter(|&i| present((root + i) % 12)).collect::<Vec<u8>>();
+        if let Some((suffix, _)) = CHORDS.iter().find(|(_, s)| *s == shape.as_slice()) {
+            let name = format!("{}{}", NAMES[root as usize], suffix);
+            return Some(if root != bass && bass_apart { format!("{}/{}", name, NAMES[bass as usize]) } else { name });
         }
     }
+    None
 }
 
 #[cfg(test)]
@@ -74,19 +62,13 @@ mod tests {
     }
 
     #[test]
-    fn intervals_from_the_bass_up() {
-        assert_eq!(d(&[60, 64]), s("C–E major 3rd"));
-        assert_eq!(d(&[36, 64]), s("C–E major 3rd")); // octaves apart still counts
-        assert_eq!(d(&[40, 60]), s("E–C minor 6th")); // E in the bass: the inverted 3rd
-        assert_eq!(d(&[48, 60, 64]), s("C–E major 3rd")); // doubled C collapses
-        assert_eq!(d(&[60, 66]), s("C–F# tritone"));
-    }
-
-    #[test]
-    fn root_and_fifth_is_a_power_chord() {
+    fn two_notes_only_name_a_power_chord() {
         assert_eq!(d(&[60, 67]), s("C5"));
         assert_eq!(d(&[42, 61, 73]), s("F#5"));
-        assert_eq!(d(&[55, 60]), s("G–C perfect 4th")); // G below C is a 4th, not a 5th
+        assert_eq!(d(&[55, 60]), s("C5")); // G3 C4: close inversion, no slash
+        assert_eq!(d(&[43, 60]), s("C5/G")); // G2 C4: bass stands apart
+        assert_eq!(d(&[60, 64]), None); // other intervals show nothing
+        assert_eq!(d(&[60, 66]), None);
     }
 
     #[test]
@@ -111,14 +93,22 @@ mod tests {
     }
 
     #[test]
-    fn inversions_are_slash_chords() {
-        assert_eq!(d(&[64, 67, 72]), s("C/E"));
-        assert_eq!(d(&[43, 60, 64]), s("C/G"));
-        assert_eq!(d(&[40, 55, 60, 64]), s("C/E")); // spread voicing, doubled E
+    fn close_inversions_have_no_slash() {
+        assert_eq!(d(&[62, 67, 71]), s("G")); // D4 G4 B4
+        assert_eq!(d(&[50, 55, 59]), s("G")); // D3 G3 B3
+        assert_eq!(d(&[64, 67, 72]), s("C")); // E4 G4 C5
     }
 
     #[test]
-    fn bass_note_wins_ambiguous_sets() {
+    fn a_separate_bass_an_octave_down_is_a_slash_chord() {
+        assert_eq!(d(&[50, 62, 67, 71]), s("G/D")); // D3 D4 G4 B4: exactly an octave
+        assert_eq!(d(&[50, 67, 71]), s("G/D")); // D3 G4 B4
+        assert_eq!(d(&[43, 60, 64]), s("C/G"));
+        assert_eq!(d(&[43, 55, 59, 62]), s("G")); // separate bass that is the root: no slash
+    }
+
+    #[test]
+    fn lowest_note_wins_ambiguous_sets() {
         assert_eq!(d(&[60, 64, 67, 69]), s("C6"));
         assert_eq!(d(&[57, 60, 64, 67]), s("Am7"));
         assert_eq!(d(&[64, 68, 72]), s("Eaug")); // aug is symmetric
@@ -131,7 +121,7 @@ mod tests {
     }
 
     #[test]
-    fn sus2_reads_as_an_inverted_sus4() {
-        assert_eq!(d(&[60, 62, 67]), s("Gsus4/C")); // C D G = Csus2 = Gsus4 over C
+    fn sus2_reads_as_sus4_on_another_root() {
+        assert_eq!(d(&[60, 62, 67]), s("Gsus4")); // C D G = Csus2 = Gsus4 inverted
     }
 }
