@@ -114,33 +114,29 @@
       if (id === asked) label = r; // ignore answers that arrive out of order
     });
   });
-  // Computer keyboard, DAW layout: A=C, W=C#, S=D ... K=C, O=C#, L=D, P=D#, ;=E
-  const KEYS = "awsedftgyhujkolp;";
-  let octave = $state(60); // note that the A key plays (C4)
-  const down = new Map<string, number>(); // key -> note it started, so octave shifts don't strand notes
+  // Computer keyboard, two rows (by physical key, so Shift can't change them):
+  // Z S X D C V G B H N J M = C3–B3, Q 2 W 3 E R 5 T 6 Y 7 U = C4–B4, I = C5
+  const KEYS: Record<string, number> = { KeyI: 72 };
+  [..."ZSXDCVGBHNJM"].forEach((c, i) => (KEYS[`Key${c}`] = 48 + i));
+  [..."Q2W3ER5T6Y7U"].forEach((c, i) => (KEYS[/\d/.test(c) ? `Digit${c}` : `Key${c}`] = 60 + i));
+  const down = new Set<string>();
 
   function onkeydown(e: KeyboardEvent) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = e.key.toLowerCase();
-    if (k === "z") octave = Math.max(24, octave - 12);
-    if (k === "x") octave = Math.min(84, octave + 12);
-    const i = KEYS.indexOf(k);
-    if (i < 0 || down.has(k) || octave + i > 108) return;
-    down.set(k, octave + i);
-    press(octave + i, 100, true);
+    const note = KEYS[e.code];
+    if (note === undefined || down.has(e.code)) return;
+    down.add(e.code);
+    press(note, 100, true);
   }
 
   function onkeyup(e: KeyboardEvent) {
-    const k = e.key.toLowerCase();
-    const note = down.get(k);
-    if (note === undefined) return;
-    down.delete(k);
-    release(note);
+    if (!down.delete(e.code)) return;
+    release(KEYS[e.code]);
   }
 
   // Keyup never arrives if the window loses focus mid-press.
   function onblur() {
-    for (const note of down.values()) release(note);
+    for (const code of down) release(KEYS[code]);
     down.clear();
   }
 </script>
@@ -152,7 +148,7 @@
     <div class="chord">{label ?? " "}</div>
   </header>
   <footer>
-    <span>Keys A–; play from C{octave / 12 - 1} · Z / X octave</span>
+    <span>Keys Z–M: C3–B3 · Q–U: C4–B4 · I: C5</span>
     <span class="file">
       <label class="button">Open MIDI file<input type="file" accept=".mid,.midi" onchange={open} hidden /></label>
       <button onclick={playing ? pause : play} disabled={!song.length}>{playing ? "Pause" : "Play"}</button>

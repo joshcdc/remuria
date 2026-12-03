@@ -45,6 +45,8 @@ chat notes on the Fourier transform), but this is enough to hear chords.
 
 - `src/lib/Piano.svelte` draws the 88 keys. Black keys sit on the line after
   certain white keys (the pattern repeats every 12 notes).
-- `src/routes/+page.svelte` maps your computer keys to notes, the same layout as
-  Ableton and FL Studio: **A S D F G H J K** are white keys, **W E T Y U** black
-  keys, and **Z / X** move an octave down or up.
+- `src/routes/+page.svelte` maps your computer keys to notes over two octaves,
+  C3 to C5, in the two-row layout used by FL Studio and trackers:
+  - bottom row **Z X C V B N M** = white keys C3–B3, with **S D G H J** as the black keys
+  - top row **Q W E R T Y U** = white keys C4–B4, with **2 3 5 6 7** as the black keys
+  - **I** = C5
