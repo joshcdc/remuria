@@ -14,7 +14,7 @@ changes what we call the chord.
 | Pitch classes | Shows |
 |---|---|
 | 0 or 1 | nothing (a single note, or the same note in octaves) |
-| 2 | the **interval**, measured from the bass up |
+| 2 | both notes and the **interval**, measured from the bass up: **C–E major 3rd**. A root plus a perfect 5th is shown as a **power chord**: **C5** |
 | 3 or more | a **chord name**, or nothing if no shape matches |
 
 ## Intervals

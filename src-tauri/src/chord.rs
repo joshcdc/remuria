@@ -33,7 +33,11 @@ pub fn describe(notes: &[u8]) -> Option<String> {
         0 | 1 => None,
         2 => {
             let other = (0..12).find(|&pc| pc != bass && present(pc))?;
-            Some(INTERVALS[((other + 12 - bass) % 12) as usize].to_string())
+            let (b, o) = (NAMES[bass as usize], NAMES[other as usize]);
+            Some(match (other + 12 - bass) % 12 {
+                7 => format!("{b}5"), // root + 5th is a "power chord"
+                i => format!("{b}–{o} {}", INTERVALS[i as usize]),
+            })
         }
         _ => {
             // Try the bass as root first, so it wins ambiguous sets (C6 over Am7/C).
@@ -71,12 +75,18 @@ mod tests {
 
     #[test]
     fn intervals_from_the_bass_up() {
-        assert_eq!(d(&[60, 64]), s("major 3rd"));
-        assert_eq!(d(&[36, 64]), s("major 3rd")); // octaves apart still counts
-        assert_eq!(d(&[40, 60]), s("minor 6th")); // E in the bass: the inverted 3rd
-        assert_eq!(d(&[48, 60, 64]), s("major 3rd")); // doubled C collapses
-        assert_eq!(d(&[60, 67]), s("perfect 5th"));
-        assert_eq!(d(&[60, 66]), s("tritone"));
+        assert_eq!(d(&[60, 64]), s("C–E major 3rd"));
+        assert_eq!(d(&[36, 64]), s("C–E major 3rd")); // octaves apart still counts
+        assert_eq!(d(&[40, 60]), s("E–C minor 6th")); // E in the bass: the inverted 3rd
+        assert_eq!(d(&[48, 60, 64]), s("C–E major 3rd")); // doubled C collapses
+        assert_eq!(d(&[60, 66]), s("C–F# tritone"));
+    }
+
+    #[test]
+    fn root_and_fifth_is_a_power_chord() {
+        assert_eq!(d(&[60, 67]), s("C5"));
+        assert_eq!(d(&[42, 61, 73]), s("F#5"));
+        assert_eq!(d(&[55, 60]), s("G–C perfect 4th")); // G below C is a 4th, not a 5th
     }
 
     #[test]
