@@ -20,6 +20,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 midir = "0.11.2"
+cpal = "0.15.3"
 midly = { version = "0.5.3", default-features = false, features = ["std"] }
 
 

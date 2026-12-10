@@ -47,6 +47,33 @@
     return () => stop.forEach((p) => p.then((f) => f()));
   });
 
+  // Microphone: Rust reports the loudest sample ~20x a second.
+  let mic = $state<string | null>(null); // name while listening
+  let micError = $state("");
+  let level = $state(0);
+  $effect(() => {
+    const stop = listen<number>("audio-level", (e) => (level = e.payload));
+    return () => stop.then((f) => f());
+  });
+
+  async function toggleMic() {
+    micError = "";
+    if (mic) {
+      await invoke("stop_listening");
+      mic = null;
+      level = 0;
+      return;
+    }
+    try {
+      mic = await invoke<string>("start_listening");
+    } catch (err) {
+      micError = String(err);
+    }
+  }
+
+  // Ears hear loudness on a log scale, so show decibels: -60 dB (quiet) to 0 dB (max) across the bar.
+  const meter = $derived(Math.max(0, 1 + (20 * Math.log10(level || 1e-6)) / 60));
+
   // MIDI file playback: Rust turns the file into [ms, message] pairs; we replay them on time.
   let song = $state.raw<[number, number[]][]>([]);
   let songName = $state("");
@@ -155,6 +182,11 @@
       <button onclick={stop} disabled={!song.length}>Stop</button>
       {songName}
     </span>
+    <span class="file">
+      <button onclick={toggleMic}>{mic ? "Stop listening" : "Listen"}</button>
+      <span class="meter"><span style="width: {meter * 100}%" class:clip={level >= 0.99}></span></span>
+      {mic ?? micError}
+    </span>
     <span class:on={devices.length > 0}>{devices.length ? `MIDI: ${devices.join(", ")}` : "No MIDI device"}</span>
   </footer>
   <div class="piano"><Piano lit={sounding} /></div>
@@ -209,6 +241,22 @@
   button:disabled {
     opacity: 0.4;
     cursor: default;
+  }
+  .meter {
+    width: 120px;
+    height: 8px;
+    background: #24242c;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .meter span {
+    display: block;
+    height: 100%;
+    background: #5fd38a;
+    transition: width 50ms linear;
+  }
+  .meter .clip {
+    background: #ff6b6b;
   }
   .on {
     color: #7cc4ff;
