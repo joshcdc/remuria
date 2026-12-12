@@ -3,6 +3,7 @@ mod chord;
 mod extensions;
 mod midi;
 mod midifile;
+mod transcribe;
 
 #[tauri::command]
 fn describe(notes: Vec<u8>) -> Option<String> {

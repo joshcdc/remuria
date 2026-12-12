@@ -8,7 +8,8 @@
   const held = new SvelteSet<number>(); // keys physically down
   const sustained = new SvelteSet<number>(); // released while the pedal is down: still sounding
   let pedal = false;
-  const sounding = $derived(new Set([...held, ...sustained]));
+  let heard = $state<number[]>([]); // notes the microphone hears
+  const sounding = $derived(new Set([...held, ...sustained, ...heard]));
 
   function press(note: number, velocity: number, audible: boolean) {
     sustained.delete(note);
@@ -52,8 +53,11 @@
   let micError = $state("");
   let level = $state(0);
   $effect(() => {
-    const stop = listen<number>("audio-level", (e) => (level = e.payload));
-    return () => stop.then((f) => f());
+    const stop = [
+      listen<number>("audio-level", (e) => (level = e.payload)),
+      listen<number[]>("heard-notes", (e) => (heard = e.payload)),
+    ];
+    return () => stop.forEach((p) => p.then((f) => f()));
   });
 
   async function toggleMic() {
@@ -62,6 +66,7 @@
       await invoke("stop_listening");
       mic = null;
       level = 0;
+      heard = [];
       return;
     }
     try {
